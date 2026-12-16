@@ -26,7 +26,7 @@ on:
   workflow_dispatch:
     inputs:
       fresh_install:
-        description: 'Wipe umbraco/Data, umbraco/Logs and wwwroot/media on the server (first deploy only!)'
+        description: 'Wipe umbraco/Data, umbraco/Logs, umbraco/Backups and wwwroot/media on the server (first deploy only!)'
         type: boolean
         default: false
 
@@ -97,7 +97,7 @@ jobs:
           # The publish output has no umbraco/ or wwwroot/media folder (they are
           # created at runtime). Without them in the source, msdeploy tries to
           # delete the whole server-side folders instead of skipping Data/Logs/media.
-          foreach ($dir in 'umbraco/Data', 'umbraco/Logs', 'wwwroot/media') {
+          foreach ($dir in 'umbraco/Data', 'umbraco/Logs', 'umbraco/Backups', 'wwwroot/media') {
             New-Item -ItemType Directory -Force (Join-Path $env:PUBLISH_DIR $dir) | Out-Null
           }
 
@@ -156,6 +156,25 @@ jobs:
           Write-Host "app_offline.htm placed; waiting for IIS to release file locks..."
           Start-Sleep -Seconds 30
 
+          # Phase 1b: copy umbraco/Data (SQLite databases + data-protection
+          # keys) to umbraco/Backups/<timestamp>-v<version> on the server while
+          # the app is offline. Umbraco upgrades migrate the database on boot
+          # and can't be undone otherwise. umbraco/ is never served (only
+          # wwwroot is), and the folder is skipped by the sync below.
+          if ($env:FRESH_INSTALL -ne 'true') {
+            $backupName = (Get-Date -Format 'yyyyMMdd-HHmmss') + '-v${{ steps.version.outputs.version }}'
+            & $msdeploy '-verb:sync' `
+              "-source:contentPath=$env:MSDEPLOY_SITE/umbraco/Data,publishSettings=$publishProfile" `
+              "-dest:contentPath=$env:MSDEPLOY_SITE/umbraco/Backups/$backupName,publishSettings=$publishProfile" `
+              '-allowUntrusted'
+            if ($LASTEXITCODE -ne 0) {
+              Write-Host "::error::Backing up umbraco/Data failed ($LASTEXITCODE); bringing the old site back without deploying."
+              & $msdeploy '-verb:delete' "-dest:contentPath=$env:MSDEPLOY_SITE/App_Offline.htm,publishSettings=$publishProfile" '-allowUntrusted'
+              exit 1
+            }
+            Write-Host "Backed up umbraco/Data to umbraco/Backups/$backupName"
+          }
+
           # Phase 2: full sync. No spaces or quotes in any argument below
           # (runner paths have none).
           $msdeployArgs = @(
@@ -175,10 +194,11 @@ jobs:
             Write-Host "::warning::fresh_install: server-side umbraco/Data, umbraco/Logs and wwwroot/media will be removed."
           } else {
             # Runtime state that must survive deploys: SQLite databases + keys,
-            # logs and uploaded media.
+            # logs, database backups and uploaded media.
             $msdeployArgs += @(
               '-skip:objectName=dirPath,absolutePath=\\umbraco\\Data$',
               '-skip:objectName=dirPath,absolutePath=\\umbraco\\Logs$',
+              '-skip:objectName=dirPath,absolutePath=\\umbraco\\Backups$',
               '-skip:objectName=dirPath,absolutePath=\\wwwroot\\media$'
             )
           }

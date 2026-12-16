@@ -7,59 +7,115 @@ using Scriptonic.Web.Site.Data;
 
 #nullable disable
 
-namespace Scriptonic.Web.Site.Data.Migrations
+namespace Scriptonic.Web.Site.Data.Migrations;
+
+[DbContext(typeof(SiteDbContext))]
+partial class SiteDbContextModelSnapshot : ModelSnapshot
 {
-    [DbContext(typeof(SiteDbContext))]
-    partial class SiteDbContextModelSnapshot : ModelSnapshot
+    // If you encounter a merge conflict in the line below, it means you need to
+    // discard one of the migration branches and recreate its migrations on top of
+    // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
+    public override string LastMigrationId => "20261216223250_AddLoginCodes";
+
+    protected override void BuildModel(ModelBuilder modelBuilder)
     {
-        protected override void BuildModel(ModelBuilder modelBuilder)
-        {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.10");
+        modelBuilder.HasAnnotation("ProductVersion", "11.0.1");
 
-            modelBuilder.Entity("Scriptonic.Web.Site.Data.ContactMessage", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("TEXT");
+        modelBuilder.Entity("Scriptonic.Web.Site.Data.ContactMessage", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
 
-                    b.Property<string>("Company")
-                        .HasMaxLength(200)
-                        .HasColumnType("TEXT");
+                b.Property<string>("Company")
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT");
 
-                    b.Property<DateTime>("CreatedUtc")
-                        .HasColumnType("TEXT");
+                b.Property<DateTime>("CreatedUtc")
+                    .HasColumnType("TEXT");
 
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasMaxLength(320)
-                        .HasColumnType("TEXT");
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasMaxLength(320)
+                    .HasColumnType("TEXT");
 
-                    b.Property<bool>("Handled")
-                        .HasColumnType("INTEGER");
+                b.Property<bool>("Handled")
+                    .HasColumnType("INTEGER");
 
-                    b.Property<string>("Message")
-                        .IsRequired()
-                        .HasMaxLength(4000)
-                        .HasColumnType("TEXT");
+                b.Property<string>("Message")
+                    .IsRequired()
+                    .HasMaxLength(4000)
+                    .HasColumnType("TEXT");
 
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("TEXT");
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT");
 
-                    b.Property<string>("Subject")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("TEXT");
+                b.Property<string>("Subject")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
 
-                    b.HasKey("Id");
+                b.HasKey("Id");
 
-                    b.HasIndex("CreatedUtc");
+                b.HasIndex("CreatedUtc");
 
-                    b.ToTable("ContactMessages");
-                });
+                b.ToTable("ContactMessages");
+            });
+
+        modelBuilder.Entity("Scriptonic.Web.Site.Data.LoginCode", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("CodeHash")
+                    .HasMaxLength(64)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("CreatedUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasMaxLength(320)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("ExpiresUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<long?>("RelationId")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("RequestIp")
+                    .HasMaxLength(64)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Salt")
+                    .HasMaxLength(32)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("UsedUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("VerifiedUtc")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedUtc");
+
+                b.HasIndex("Email", "CreatedUtc");
+
+                b.HasIndex("RequestIp", "CreatedUtc");
+
+                b.ToTable("LoginCodes");
+            });
 #pragma warning restore 612, 618
-        }
     }
 }

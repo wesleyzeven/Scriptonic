@@ -13,7 +13,9 @@ is published **self-contained for win-x64** and pushed with **Web Deploy** by
    or on the `production` environment).
 2. **`secrets.json` on the server**: copy `secrets.example.json` to
    `secrets.json` in the site root (Plesk > Files > `scriptonic.nl`) and fill
-   in the backoffice admin password, the admin key and the e-Boekhouden token.
+   in the backoffice admin password, the admin key, the e-Boekhouden token and
+   the **SMTP settings** (`Umbraco:CMS:Global:Smtp`): the portal login sends a
+   one-time code by e-mail, so without SMTP nobody can log in.
    Web Deploy never overwrites or deletes this file.
 3. **First deploy over the old site**: Actions > *Deploy Qweb* > *Run workflow*
    with **fresh_install** ticked. This is the only run that also removes the
@@ -28,8 +30,12 @@ is published **self-contained for win-x64** and pushed with **Web Deploy** by
   dependency on which .NET runtime Qweb installed), stamps the version into
   `web.config`, then `msdeploy -verb:sync` with `AppOffline` so locked DLLs
   can be replaced.
+- While the site is offline, copies `umbraco/Data` to
+  `umbraco/Backups/<timestamp>-v<version>` on the server (an Umbraco upgrade
+  migrates the database on boot; to roll back, restore that folder over
+  `umbraco/Data` and redeploy the previous commit). Prune old backups by hand.
 - Skipped on the server: `umbraco/Data` (SQLite DBs + data-protection keys),
-  `umbraco/Logs`, `wwwroot/media`, `secrets.json`.
+  `umbraco/Logs`, `umbraco/Backups`, `wwwroot/media`, `secrets.json`.
 - Smoke-checks `https://scriptonic.nl/health`.
 
 ## Notes

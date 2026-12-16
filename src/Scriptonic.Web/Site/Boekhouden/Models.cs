@@ -115,6 +115,11 @@ public class EboekRelation
     [JsonPropertyName("emailAddressInvoice")]
     public string? EmailAddressInvoice { get; set; }
 
+    /// <summary>True when <paramref name="email"/> is this relation's e-mail or invoice e-mail address (case-insensitive).</summary>
+    public bool HasEmail(string email)
+        => string.Equals(EmailAddress?.Trim(), email.Trim(), StringComparison.OrdinalIgnoreCase)
+            || string.Equals(EmailAddressInvoice?.Trim(), email.Trim(), StringComparison.OrdinalIgnoreCase);
+
     [JsonPropertyName("website")]
     public string? Website { get; set; }
 

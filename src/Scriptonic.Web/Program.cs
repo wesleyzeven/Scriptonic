@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Scriptonic.Web.Site;
 using Scriptonic.Web.Site.Boekhouden;
 using Scriptonic.Web.Site.Data;
+using Scriptonic.Web.Site.Portal;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -29,6 +30,20 @@ builder.Services.AddDbContext<SiteDbContext>(options => options.UseSqlite(siteDb
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddHttpClient();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddMemoryCache();
+
+// Portal login: e-mail address + one-time code, sent with Umbraco's
+// IEmailSender (SMTP settings in Umbraco:CMS:Global:Smtp).
+builder.Services.Configure<LoginCodeOptions>(builder.Configuration.GetSection(LoginCodeOptions.SectionName));
+builder.Services.AddScoped<PortalLoginService>();
+builder.Services.AddSingleton<LoginCodeMailQueue>();
+builder.Services.AddHostedService<LoginCodeMailSender>();
+// A pickup folder (homelab, local dev) must exist before the first mail.
+string? mailPickupDir = builder.Configuration["Umbraco:CMS:Global:Smtp:PickupDirectoryLocation"];
+if (!string.IsNullOrWhiteSpace(mailPickupDir))
+{
+    Directory.CreateDirectory(mailPickupDir);
+}
 
 // Persist data-protection keys next to the SQLite databases. On IIS without a
 // loaded user profile the keys would otherwise be ephemeral, logging everyone
@@ -44,6 +59,7 @@ string? eboekToken = builder.Configuration["Site:Eboekhouden:ApiToken"];
 if (!string.IsNullOrWhiteSpace(eboekToken))
 {
     builder.Services.AddSingleton<EboekhoudenSessionCache>();
+    builder.Services.AddSingleton<EboekhoudenEmailIndex>();
     builder.Services.AddScoped<IEboekhoudenClient, EboekhoudenClient>();
 }
 else
@@ -52,13 +68,24 @@ else
     builder.Services.AddScoped<IEboekhoudenClient, DemoEboekhoudenClient>();
 }
 
-// Behind nginx-proxy-manager: honor X-Forwarded-Proto/For so absolute URLs
-// (canonical links, backoffice) use the public https hostname.
+// Behind nginx-proxy-manager (homelab): honor X-Forwarded-Proto/For so
+// absolute URLs use the public https hostname and the client IP is the real
+// one. Only proxies on private networks are trusted: on Qweb, IIS faces the
+// internet directly, and a client-sent X-Forwarded-For must not be able to
+// fake the IP the portal login throttles on.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedFor;
     options.KnownIPNetworks.Clear();
     options.KnownProxies.Clear();
+    foreach (string network in new[]
+    {
+        "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "::1/128", "fc00::/7",
+        "::ffff:10.0.0.0/104", "::ffff:172.16.0.0/108", "::ffff:192.168.0.0/112", "::ffff:127.0.0.0/104",
+    })
+    {
+        options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+    }
 });
 
 // Make sure the SQLite folder exists before anything opens a connection.
