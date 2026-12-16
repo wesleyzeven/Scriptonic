@@ -1,6 +1,6 @@
 # Scriptonic site — notes for Claude
 
-Umbraco 17 LTS (.NET 10) company site + customer portal. Follows the same
+Umbraco 19 (.NET 11) company site + customer portal. Follows the same
 conventions as D:\Repos\ToyShop (see that repo's CLAUDE.md heritage):
 
 - SQLite (`|DataDirectory|/…` connection strings), no external DB.

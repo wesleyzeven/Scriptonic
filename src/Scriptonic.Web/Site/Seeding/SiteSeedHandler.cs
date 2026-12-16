@@ -98,7 +98,7 @@ public class SiteSeedHandler : INotificationAsyncHandler<UmbracoApplicationStart
             IContentType homeType = await EnsureHomeTypeAsync(homeTemplate, [dienstenType, portfolioType, pageType, contactType, portalRootType]);
 
             await EnsureMemberTypeAsync();
-            EnsureMemberGroup();
+            await EnsureMemberGroupAsync();
 
             SeedContent(homeTemplate, dienstenTemplate, dienstTemplate, portfolioTemplate, caseTemplate, pageTemplate, contactTemplate);
 
@@ -130,7 +130,7 @@ public class SiteSeedHandler : INotificationAsyncHandler<UmbracoApplicationStart
         var attempt = await _templateService.CreateAsync(name, alias, content, Constants.Security.SuperUserKey);
         if (!attempt.Success)
         {
-            throw new InvalidOperationException($"Failed to create template {alias}: {attempt.Status}.");
+            throw new InvalidOperationException($"Failed to create template {alias}: {attempt.Result}.");
         }
         _logger.LogInformation("Seeded template {Alias}", alias);
         return attempt.Result;
@@ -440,15 +440,19 @@ public class SiteSeedHandler : INotificationAsyncHandler<UmbracoApplicationStart
         };
         memberType.AddPropertyType(company, "portaal");
 
-        _memberTypeService.Save(memberType);
+        var attempt = await _memberTypeService.CreateAsync(memberType, Constants.Security.SuperUserKey);
+        if (!attempt.Success)
+        {
+            throw new InvalidOperationException($"Could not create member type {SiteAliases.MemberType}: {attempt.Result}");
+        }
         _logger.LogInformation("Seeded member type {Alias}", SiteAliases.MemberType);
     }
 
-    private void EnsureMemberGroup()
+    private async Task EnsureMemberGroupAsync()
     {
-        if (_memberGroupService.GetByName(SiteAliases.MemberGroup) is null)
+        if (await _memberGroupService.GetByNameAsync(SiteAliases.MemberGroup) is null)
         {
-            _memberGroupService.Save(new MemberGroup { Name = SiteAliases.MemberGroup });
+            await _memberGroupService.CreateAsync(new MemberGroup { Name = SiteAliases.MemberGroup });
             _logger.LogInformation("Seeded member group {Name}", SiteAliases.MemberGroup);
         }
     }
@@ -524,7 +528,7 @@ public class SiteSeedHandler : INotificationAsyncHandler<UmbracoApplicationStart
             SavePublish(home);
         }
 
-        List<IContent> children = _contentService.GetPagedChildren(home.Id, 0, 100, out _).ToList();
+        List<IContent> children = _contentService.GetPagedChildren(home.Id, 0, 100, out _, propertyAliases: null, filter: null, ordering: null).ToList();
         bool Exists(string alias, string? name = null) => children.Any(c =>
             c.ContentType.Alias == alias && (name is null || c.Name == name));
 

@@ -1,6 +1,6 @@
 # Scriptonic
 
-Bedrijfswebsite + klantportaal van Scriptonic, gebouwd op **Umbraco 17 LTS (.NET 10)**.
+Bedrijfswebsite + klantportaal van Scriptonic, gebouwd op **Umbraco 19 (.NET 11)**.
 
 - **Marketing site** (Nederlands): diensten (websites, games, maatwerk), portfolio
   (Vivian den Hollander, Hans den Hollander, Trails of Hooves), over ons, contact.
