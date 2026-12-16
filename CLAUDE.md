@@ -1,6 +1,6 @@
 # Scriptonic site — notes for Claude
 
-Umbraco 17 LTS (.NET 10) company site + customer portal. Follows the same
+Umbraco 19 (.NET 11) company site + customer portal. Follows the same
 conventions as D:\Repos\ToyShop (see that repo's CLAUDE.md heritage):
 
 - SQLite (`|DataDirectory|/…` connection strings), no external DB.
@@ -14,14 +14,28 @@ conventions as D:\Repos\ToyShop (see that repo's CLAUDE.md heritage):
 
 Portal specifics:
 
-- Members (type `portalKlant`) log in at `/portaal/login`; properties
-  `relationId`/`relationCode` link them to e-Boekhouden.
+- Members (type `portalKlant`) log in at `/portaal/login` **without a
+  password**: e-mail address -> 6-digit code by mail -> `/portaal/login/code`
+  (`Site/Portal/PortalLoginService.cs`). Codes live hashed in the site DB
+  (`LoginCodes`), single use, 10 min, 5 guesses per code and 15 wrong guesses
+  per address per day, throttled per address and client (IPv6 per /64).
+  Unknown addresses get the same responses, timing and messages but no mail
+  (mail goes out from a background queue, `LoginCodeMailQueue`). An address with no
+  member but a matching e-Boekhouden relation (email or invoice email) gets a
+  member created + linked on first login. Mail goes through Umbraco's
+  `IEmailSender` (`Umbraco:CMS:Global:Smtp`); homelab writes .eml files to
+  umbraco/Logs/mail, Qweb needs real SMTP in secrets.json.
+- Properties `relationId`/`relationCode` link members to e-Boekhouden.
 - `IEboekhoudenClient`: live REST client when `Site:Eboekhouden:ApiToken` set,
   else demo client with sample data. Session token cached in
   `EboekhoudenSessionCache`, retried once on 401.
 - e-Boekhouden REST API has **no quotes endpoint**: offertes are content nodes
   under the hidden "Portaal" node, matched by `relationCode`.
 - The offerte doc type intentionally has **no template** (no public URL).
+
+- Forwarded headers are trusted only from private-network proxies (homelab
+  nginx-proxy-manager); on Qweb IIS faces the internet, so a client-sent
+  X-Forwarded-For can't spoof the IP the login throttles on.
 
 SEO (helpers in `Site/Seo.cs`):
 

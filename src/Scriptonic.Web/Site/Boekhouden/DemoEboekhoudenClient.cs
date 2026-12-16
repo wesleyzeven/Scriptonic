@@ -40,6 +40,22 @@ public class DemoEboekhoudenStore
             Country = "Nederland",
             EmailAddress = "klant2@scriptonic.nl",
         },
+        // Third relation WITHOUT a seeded member, matched on its invoice
+        // address: logging in with that address creates and links the member.
+        [1003] = new EboekRelation
+        {
+            Id = 1003,
+            Type = "B",
+            Code = "DEMO003",
+            Name = "Derde Demo V.O.F.",
+            Contact = "Noor Nieuw",
+            Address = "Startbaan 3",
+            PostalCode = "3511 AA",
+            City = "Utrecht",
+            Country = "Nederland",
+            EmailAddress = "info@derde-demo.nl",
+            EmailAddressInvoice = "klant3@scriptonic.nl",
+        },
     };
 }
 
@@ -86,9 +102,7 @@ public class DemoEboekhoudenClient : IEboekhoudenClient
 
     public Task<EboekRelation?> FindRelationByEmailAsync(string email, CancellationToken ct = default)
     {
-        EboekRelation? match = _store.Relations.Values.FirstOrDefault(r =>
-            string.Equals(r.EmailAddress, email, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(r.EmailAddressInvoice, email, StringComparison.OrdinalIgnoreCase));
+        EboekRelation? match = _store.Relations.Values.FirstOrDefault(r => r.HasEmail(email));
         return Task.FromResult(match);
     }
 

@@ -1,10 +1,12 @@
 # Scriptonic
 
-Bedrijfswebsite + klantportaal van Scriptonic, gebouwd op **Umbraco 17 LTS (.NET 10)**.
+Bedrijfswebsite + klantportaal van Scriptonic, gebouwd op **Umbraco 19 (.NET 11)**.
 
 - **Marketing site** (Nederlands): diensten (websites, games, maatwerk), portfolio
   (Vivian den Hollander, Hans den Hollander, Trails of Hooves), over ons, contact.
-- **Klantportaal** (`/portaal`): klanten loggen in als Umbraco-member en zien hun
+- **Klantportaal** (`/portaal`): klanten loggen in **zonder wachtwoord**: ze
+  vullen hun e-mailadres in en krijgen een **code van 6 cijfers** per e-mail
+  (10 minuten geldig, één keer bruikbaar). Ze zijn dan ingelogd als Umbraco-member en zien hun
   **facturen live uit e-Boekhouden**, hun **offertes** (beheerd als content onder
   *Portaal* in de backoffice) en kunnen hun **gegevens inzien en wijzigen** —
   wijzigingen gaan via `PATCH /v1/relation` direct naar e-Boekhouden.
@@ -23,11 +25,21 @@ alleen facturen, relaties, mutaties enz. Daarom:
 - **Offertes**: als content-items onder *Portaal* in de backoffice (nummer,
   bedrag, status, PDF), gekoppeld aan de klant via **relatiecode**.
 - Members van type *Portaal klant* hebben `relationId` + `relationCode`
-  properties; vul die in bij het aanmaken van een klant-login (waardes staan in
-  e-Boekhouden onder Relaties).
+  properties. **Je hoeft klanten niet meer zelf aan te maken**: logt iemand in
+  met het e-mailadres (of factuur-e-mailadres) van een relatie in e-Boekhouden,
+  dan wordt bij de eerste geslaagde login de member aangemaakt en gekoppeld.
+  Handmatig aanmaken kan nog steeds (de koppeling vult zich dan bij opslaan).
+  Een member blokkeren: zet *Approved* uit in de backoffice.
+- Adressen zonder member en zonder relatie krijgen geen code; de inlogpagina
+  geeft hetzelfde antwoord, zodat niet te zien is welke adressen bekend zijn.
+
+De codes gaan via Umbraco's mailer (`Umbraco:CMS:Global:Smtp`). Zonder
+SMTP-instellingen kan niemand inloggen (in Development komt de code in het log).
 
 Zonder `Site:Eboekhouden:ApiToken` draait het portaal in **demo-modus** met
-voorbeelddata en (op acc/dev) een demo-login: `demo@scriptonic.nl` / `DemoKlant123!`.
+voorbeelddata en (op acc/dev) demo-klanten `demo@scriptonic.nl`,
+`klant2@scriptonic.nl` en `klant3@scriptonic.nl` (die laatste heeft nog geen
+member: de eerste login maakt hem aan).
 
 ## Lokaal draaien
 
@@ -62,4 +74,4 @@ Zet daar eerst `.env` neer (zie `deploy/*/.env.example`).
 ## Later
 
 - **Sollicitatieportaal**: komt als aparte sectie/module op deze site.
-- SMTP voor wachtwoord-reset en contactformulier-notificaties.
+- Contactformulier-notificaties per e-mail (SMTP staat nu klaar voor de inlogcodes).

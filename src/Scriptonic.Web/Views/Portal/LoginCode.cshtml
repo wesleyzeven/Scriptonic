@@ -1,0 +1,58 @@
+@model PortalLoginCodeModel
+@inject Microsoft.Extensions.Options.IOptions<Scriptonic.Web.Site.Portal.LoginCodeOptions> LoginCodeOptions
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Inlogcode invullen";
+    ViewData["MetaDescription"] = "Vul de inlogcode in die je per e-mail hebt ontvangen.";
+    string? notice = ViewData["Notice"] as string;
+}
+
+<section class="mx-auto max-w-md px-4 py-20">
+    <p class="braced text-center font-brand text-sm font-bold text-steel-dark">klantportaal</p>
+    <h1 class="mt-2 text-center text-3xl">Check je e-mail</h1>
+    <p class="mt-3 text-center text-sm text-ink-soft">
+        Als <strong class="text-ink">@Model.Email</strong> bij ons bekend is, ontvang je binnen een minuut een e-mail met een code van 6 cijfers.
+    </p>
+
+    <form method="post" action="/portaal/login/code" class="card mt-8 space-y-5"
+          x-data="{ code: '' }">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Email" value="@Model.Email" />
+        <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+
+        @if (!string.IsNullOrEmpty(notice))
+        {
+            <div class="rounded-md border border-steel/40 bg-steel-soft p-3 text-sm text-steel-deep" role="status">@notice</div>
+        }
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-700" role="alert">
+                @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    <p>@error.ErrorMessage</p>
+                }
+            </div>
+        }
+
+        <div>
+            <label class="label" for="p-code">Inlogcode</label>
+            @* Submits by itself once 6 digits are in (typed, pasted or filled in by the phone). *@
+            <input class="input text-center font-brand text-2xl tracking-[0.5em]" id="p-code" name="Code" type="text"
+                   inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required autofocus
+                   placeholder="••••••" x-model="code"
+                   x-on:input="code = code.replace(/\D/g, '').slice(0, 6); if (code.length === 6) $nextTick(() => $el.form.requestSubmit())" />
+            <p class="mt-2 text-xs text-ink-soft">De code is @LoginCodeOptions.Value.CodeLifetimeMinutes minuten geldig. Geen e-mail? Kijk ook in je spammap.</p>
+        </div>
+        <button type="submit" class="btn-primary w-full">Inloggen</button>
+    </form>
+
+    <div class="mt-6 flex items-center justify-between text-sm">
+        <form method="post" action="/portaal/login/nieuwe-code">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Email" value="@Model.Email" />
+            <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+            <button type="submit" class="text-steel-dark underline hover:text-steel-deep">Stuur een nieuwe code</button>
+        </form>
+        <a class="text-steel-dark underline hover:text-steel-deep" href="/portaal/login@(string.IsNullOrEmpty(Model.ReturnUrl) ? "" : "?returnUrl=" + Uri.EscapeDataString(Model.ReturnUrl))">Ander e-mailadres</a>
+    </div>
+</section>

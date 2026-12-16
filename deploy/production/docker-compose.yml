@@ -25,6 +25,17 @@ services:
       Umbraco__CMS__Unattended__UnattendedUserPassword: ${UMBRACO_ADMIN_PASSWORD:?UMBRACO_ADMIN_PASSWORD is required}
       Umbraco__CMS__WebRouting__UmbracoApplicationUrl: https://scriptonic.local.io
       Umbraco__CMS__Global__UseHttps: "true"
+      # Mail for the portal login codes. By default the codes are written as
+      # .eml files to the logs volume (umbraco/Logs/mail); set
+      # SMTP_DELIVERY_METHOD=Network plus SMTP_HOST etc. in .env to send real mail.
+      Umbraco__CMS__Global__Smtp__From: ${SMTP_FROM:-Scriptonic <portaal@scriptonic.nl>}
+      Umbraco__CMS__Global__Smtp__DeliveryMethod: ${SMTP_DELIVERY_METHOD:-SpecifiedPickupDirectory}
+      Umbraco__CMS__Global__Smtp__PickupDirectoryLocation: /app/umbraco/Logs/mail
+      Umbraco__CMS__Global__Smtp__Host: ${SMTP_HOST:-}
+      Umbraco__CMS__Global__Smtp__Port: ${SMTP_PORT:-587}
+      Umbraco__CMS__Global__Smtp__SecureSocketOptions: ${SMTP_SECURE:-StartTls}
+      Umbraco__CMS__Global__Smtp__Username: ${SMTP_USERNAME:-}
+      Umbraco__CMS__Global__Smtp__Password: ${SMTP_PASSWORD:-}
       Site__PublicBaseUrl: https://scriptonic.local.io
       Site__AdminKey: ${SITE_ADMIN_KEY:?SITE_ADMIN_KEY is required}
       # e-Boekhouden API token; empty runs the portal in demo mode with
