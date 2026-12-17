@@ -14,8 +14,10 @@ is published **self-contained for win-x64** and pushed with **Web Deploy** by
 2. **`secrets.json` on the server**: copy `secrets.example.json` to
    `secrets.json` in the site root (Plesk > Files > `scriptonic.nl`) and fill
    in the backoffice admin password, the admin key, the e-Boekhouden token and
-   the **SMTP settings** (`Umbraco:CMS:Global:Smtp`): the portal login sends a
-   one-time code by e-mail, so without SMTP nobody can log in.
+   the **SMTP password** of the mailbox `portaal@scriptonic.nl`
+   (`Umbraco:CMS:Global:Smtp:Password`; host, port, sender and username are in
+   `web.config`): the portal login sends a one-time code by e-mail, so without
+   it nobody can log in.
    Web Deploy never overwrites or deletes this file.
 3. **First deploy over the old site**: Actions > *Deploy Qweb* > *Run workflow*
    with **fresh_install** ticked. This is the only run that also removes the
