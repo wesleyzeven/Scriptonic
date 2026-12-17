@@ -18,7 +18,8 @@ Portal specifics:
   password**: e-mail address -> 6-digit code by mail -> `/portaal/login/code`
   (`Site/Portal/PortalLoginService.cs`). Codes live hashed in the site DB
   (`LoginCodes`), single use, 10 min, 5 guesses per code and 15 wrong guesses
-  per address per day, throttled per address and client (IPv6 per /64).
+  per address per day, throttled per address and per client (IPv6 per /64:
+  5 code requests per 10 min, 15 per hour).
   Unknown addresses get the same responses, timing and messages but no mail
   (mail goes out from a background queue, `LoginCodeMailQueue`). An address with no
   member but a matching e-Boekhouden relation (email or invoice email) gets a

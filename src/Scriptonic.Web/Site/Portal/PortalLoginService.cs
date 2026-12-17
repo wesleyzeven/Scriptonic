@@ -169,11 +169,19 @@ public class PortalLoginService
                 _logger.LogWarning("Login code request for {Email} refused: too many wrong codes in 24 h", email);
                 return LoginCodeRequestResult.Throttled;
             }
-            if (clientKey is not null
-                && await _db.LoginCodes.CountAsync(c => c.RequestIp == clientKey && c.CreatedUtc > hourAgo, ct) >= _options.MaxRequestsPerIpPerHour)
+            if (clientKey is not null)
             {
-                _logger.LogWarning("Login code request for {Email} throttled (client limit for {Client})", email, clientKey);
-                return LoginCodeRequestResult.Throttled;
+                List<DateTime> fromClient = await _db.LoginCodes
+                    .Where(c => c.RequestIp == clientKey && c.CreatedUtc > hourAgo)
+                    .Select(c => c.CreatedUtc)
+                    .ToListAsync(ct);
+                DateTime tenMinutesAgo = now.AddMinutes(-10);
+                if (fromClient.Count >= _options.MaxRequestsPerIpPerHour
+                    || fromClient.Count(t => t > tenMinutesAgo) >= _options.MaxRequestsPerIpPerTenMinutes)
+                {
+                    _logger.LogWarning("Login code request for {Email} throttled (client limit for {Client})", email, clientKey);
+                    return LoginCodeRequestResult.Throttled;
+                }
             }
 
             (bool allowed, long? relationId) = await CheckEligibilityAsync(email, ct);

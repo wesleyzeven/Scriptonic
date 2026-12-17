@@ -30,8 +30,11 @@ public class LoginCodeOptions
     /// </summary>
     public int MaxFailedGuessesPerEmailPerDay { get; set; } = 15;
 
+    /// <summary>Code requests per client (IP, IPv6 /64) per 10 minutes, all addresses together.</summary>
+    public int MaxRequestsPerIpPerTenMinutes { get; set; } = 5;
+
     /// <summary>Code requests per client (IP, IPv6 /64) per hour, all addresses together.</summary>
-    public int MaxRequestsPerIpPerHour { get; set; } = 30;
+    public int MaxRequestsPerIpPerHour { get; set; } = 15;
 
     /// <summary>Failed code entries per client (IP, IPv6 /64) per hour, all addresses together.</summary>
     public int MaxFailedGuessesPerIpPerHour { get; set; } = 30;
